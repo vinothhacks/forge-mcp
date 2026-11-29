@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-labelledby="title desc">
+  <title id="title">forge-mcp logo</title>
+  <desc id="desc">Symbol · Callers · Source ranges</desc>
+  <defs>
+    <linearGradient id="base" x2="1" y2="1" gradientUnits="objectBoundingBox">
+      <stop stop-color="#101426"/><stop offset="1" stop-color="#221d3d"/>
+    </linearGradient>
+    <radialGradient id="glow">
+      <stop stop-color="#6550a3" stop-opacity=".68"/><stop offset="1" stop-color="#6550a3" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="dots" width="22" height="22" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1.45" fill="#a8aafa" opacity=".25"/>
+    </pattern>
+    <clipPath id="frame"><rect width="512" height="512" rx="115"/></clipPath>
+    <marker id="lav" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0 0l10 5-10 5z" fill="#b1b7ff"/></marker><marker id="mint" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0 0l10 5-10 5z" fill="#8deac4"/></marker><marker id="coral" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0 0l10 5-10 5z" fill="#ffb38a"/></marker>
+  </defs>
+  <g clip-path="url(#frame)">
+    <rect x="0" y="0" width="512" height="512" rx="115" fill="url(#base)" stroke="#44496d" stroke-width="2"/>
+    <ellipse cx="394.2" cy="245.8" rx="235.5" ry="384.0" fill="url(#glow)"/>
+    <rect x="13" y="13" width="486" height="486" rx="113" fill="url(#dots)" stroke="#555c8a" stroke-width="3"/>
+    <g transform="translate(12 104) scale(1.22)">
+    <path d="M76 125H114L150 59H212M114 125l36 66h62" fill="none" stroke="#b1b7ff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M235 59h49m-49 132h49" fill="none" stroke="#8deac4" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="24" y="95" width="72" height="60" rx="13" fill="#30283d" stroke="#ffb38a" stroke-width="5"/>
+    <path d="M61 109l-13 16 13 16m8-32l13 16-13 16" fill="none" stroke="#ffb38a" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="217" cy="59" r="18" fill="#1b2038" stroke="#b1b7ff" stroke-width="5"/>
+    <circle cx="217" cy="191" r="18" fill="#1b2038" stroke="#b1b7ff" stroke-width="5"/>
+    <rect x="281" y="26" width="93" height="198" rx="14" fill="#1b2038" stroke="#8deac4" stroke-width="5"/>
+    <path d="M299 53h37m-37 33h56m-56 34h44m-44 35h49m-49 34h37" fill="none" stroke="#777daa" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="293" y="68" width="65" height="19" rx="5" fill="#305447" stroke="none" stroke-width="2"/>
+    <rect x="293" y="172" width="58" height="19" rx="5" fill="#305447" stroke="none" stroke-width="2"/>
+    <path d="M300 77h47m-47 104h40" fill="none" stroke="#8deac4" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+  </g>
+</svg>

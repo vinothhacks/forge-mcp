@@ -1,11 +1,22 @@
-# Forge: codebase search and code intelligence for coding agents
+# forge-mcp
 
-[![CI](https://github.com/vinothhacks/forge-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/vinothhacks/forge-mcp/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+![A source symbol branches into call sites whose ranges are highlighted in a source panel.](docs/assets/banner.png)
 
-Forge is a self-hosted [Model Context Protocol](https://modelcontextprotocol.io) server that gives coding agents
-fast, source-backed answers about a codebase. It indexes your repository with Tree-sitter, keeps a local SQLite
-index, and exposes eleven tools for search, symbol navigation, call graphs, change impact and token-budgeted context.
+[![CI on main](https://github.com/vinothhacks/forge-mcp/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/vinothhacks/forge-mcp/actions/workflows/ci.yml)
+[![License MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![GitHub Release v0.1.0](https://img.shields.io/badge/GitHub%20Release-v0.1.0-5369b1.svg)](https://github.com/vinothhacks/forge-mcp/releases/tag/v0.1.0)
+
+forge-mcp is a self-hosted Model Context Protocol (MCP) server for source-backed code search, symbol navigation, and change impact. One native Rust binary embeds SQLite and Tree-sitter.
+
+## Problem
+
+A text match can point to the right word without telling an agent what calls the symbol, which snapshot it came from, or how much surrounding source to load.
+
+## Solution
+
+Index a workspace into a content-hashed snapshot, combine ranked search with syntax-derived relationships, and return findings with source ranges. `context_build` assembles relevant evidence under a token budget.
+
+## Key features
 
 - One self-contained binary (bundled SQLite + Tree-sitter grammars). No database server, no Python, no cloud.
 - Languages: Rust, TypeScript/TSX, JavaScript/JSX (`.js .mjs .cjs .jsx`), Python (`.py .pyi`), Go.
@@ -13,14 +24,35 @@ index, and exposes eleven tools for search, symbol navigation, call graphs, chan
 - Every answer carries evidence: snapshot id, file path, exact line/byte range, content hash, and whether the index is still fresh.
 - Runs over stdio (local agents) or HTTP (self-hosted, with Bearer auth and workspace allowlists).
 
-## Install
+## Architecture
+
+[![Tree-sitter parses a workspace into a local index. A source symbol leads to callers and exact source ranges, which join ranked hits in a budgeted context response.](docs/assets/architecture.png)](docs/assets/architecture.svg)
+
+Tree-sitter supplies file and symbol structure. SQLite FTS5, graph edges, and vector scoring stay local by default. The MCP tool layer returns evidence and freshness over stdio or HTTP.
+
+[Architecture and Mermaid diagram](docs/architecture.md)
+
+## Workflow
+
+[![Open a disposable fixture over stdio. Use the workspace ID from workspace_open to search for academy_fixture_hello and inspect the fixture.py evidence.](docs/assets/workflow.png)](docs/assets/workflow.svg)
+
+1. Configure a disposable root and a fresh index database.
+2. Initialize MCP and call `workspace_open`.
+3. Search using the returned workspace ID.
+4. Read the hit’s file, source range, and snapshot freshness before using it.
+
+[Worked example](docs/examples.md)
+
+## Installation
+
+### Verify an archive or build locally
 
 Use a fresh download directory. Download the archive for your platform and `SHA256SUMS` from
 [GitHub Release v0.1.0](https://github.com/vinothhacks/forge-mcp/releases/tag/v0.1.0) and verify the archive
 before extracting it. Clean-install first use was verified on Windows x64. Linux x64, Linux arm64,
 macOS x64 and macOS arm64 have checksum verification only.
 
-### Windows x64 (PowerShell)
+#### Windows x64 (PowerShell)
 
 ```powershell
 $ErrorActionPreference = 'Stop'
@@ -38,7 +70,7 @@ Expand-Archive -LiteralPath $asset -DestinationPath .
 & '.\forge-mcp-v0.1.0-x86_64-pc-windows-msvc\forge-mcp.exe' --version
 ```
 
-### Linux and macOS (sh)
+#### Linux and macOS (sh)
 
 ```sh
 (
@@ -76,18 +108,18 @@ The `forge-mcp` crate and `forge-codebase-mcp` npm wrapper are unpublished. The 
 `forge-mcp` belongs to the unrelated Hermes Forge project. To build from source, check out the `v0.1.0`
 tag and run `cargo build --release --locked` from the repository root. The binary is in `target/release/`.
 
-## Connect your coding agent
+### Connect your coding agent
 
 Replace `/abs/path/to/repo` with the repository the agent may read, and keep the index outside the repo with an
 absolute `--db-path`. Forge only opens workspaces under the `--allow-root` directories you pass.
 
-### Claude Code
+#### Claude Code
 
 ```bash
 claude mcp add forge -- /abs/path/to/forge-mcp --transport stdio --allow-root /abs/path/to/repo --db-path ~/.forge-mcp/index.db
 ```
 
-### Cursor (`.cursor/mcp.json`), Windsurf (`~/.codeium/windsurf/mcp_config.json`), Claude Desktop (`claude_desktop_config.json`)
+#### Cursor (`.cursor/mcp.json`), Windsurf (`~/.codeium/windsurf/mcp_config.json`), Claude Desktop (`claude_desktop_config.json`)
 
 ```json
 {
@@ -106,7 +138,7 @@ claude mcp add forge -- /abs/path/to/forge-mcp --transport stdio --allow-root /a
 
 On Windows, point `"command"` at the downloaded `forge-mcp.exe` and escape backslashes in the JSON.
 
-### VS Code (`.vscode/mcp.json`)
+#### VS Code (`.vscode/mcp.json`)
 
 ```json
 {
@@ -120,7 +152,7 @@ On Windows, point `"command"` at the downloaded `forge-mcp.exe` and escape backs
 }
 ```
 
-### First use
+#### First use
 
 1. Create a disposable directory with a `fixture.py` file containing `def academy_fixture_hello(): return "hello"`.
    Set `--allow-root` to that directory and `--db-path` to a new database path outside it.
@@ -133,7 +165,7 @@ On Windows, point `"command"` at the downloaded `forge-mcp.exe` and escape backs
    `Authorization: Bearer <token>`. The unreleased build also refuses off-loopback binds with a missing
    or blank token. The published v0.1.0 binary requires you to set the token yourself before binding off-loopback.
 
-## Self-hosted HTTP
+### Self-hosted HTTP
 
 ```bash
 # Set FORGE_AUTH_TOKEN in the process environment before starting the server.
@@ -158,7 +190,39 @@ Connect Claude Code to it:
 claude mcp add --transport http forge http://127.0.0.1:8080/mcp --header "Authorization: Bearer $FORGE_AUTH_TOKEN"
 ```
 
-## Tools
+## Usage example
+
+Create `fixture.py` with `def academy_fixture_hello(): return "hello"`. Open the temporary directory with `workspace_open`, then call `code_search` for `academy_fixture_hello`. Expect a `fixture.py` hit with source evidence.
+
+[Full tool sequence and expected evidence](docs/examples.md).
+
+## Results
+
+Published `v0.1.0` first use was verified on Windows x64. The stdio fixture opens a disposable workspace and returns `fixture.py` for the source-symbol query. Linux and macOS archives have checksum verification only. [Verification reports](docs/verification/README.md)
+
+## Limitations
+
+Call relationships are syntax-derived and marked `heuristic` or `unresolved` when applicable. Source ranges refer to the indexed snapshot. If freshness is `stale`, check the changed files before relying on the result.
+
+### Security
+
+- The published v0.1.0 archive predates the bundled SQLite and `url` fixes in [Unreleased](CHANGELOG.md#unreleased).
+- Always pass `--allow-root`. Without it, a client can index any directory the process can read.
+- Set `FORGE_AUTH_TOKEN` before binding HTTP off-loopback. The unreleased build enforces this requirement.
+  Use the `Authorization` header because query parameters can appear in proxy logs.
+- There is no built-in TLS. Put a reverse proxy in front for HTTPS.
+- Over HTTP, every response is also broadcast to all `/sse` subscribers. Do not share one server and token between parties who must not see each other's results.
+- The index database contains your source text. Protect it like the repository.
+
+## Documentation
+
+- [Architecture](docs/architecture.md)
+- [First-use fixture](docs/examples.md)
+- [Tool verification](docs/verification/README.md)
+- [Build plan](docs/build-plan.md)
+- [MIT license](LICENSE)
+
+### Tools
 
 | Tool | What it does |
 |---|---|
@@ -176,7 +240,7 @@ claude mcp add --transport http forge http://127.0.0.1:8080/mcp --header "Author
 Every tool returns the same envelope: `snapshot_id`, `freshness`, `results`, `evidence`, `limitations`, `truncated`, `next_cursor`.
 Relationships come from Tree-sitter syntax, so they are labelled `heuristic` (or `unresolved` for external symbols), not compiler-verified.
 
-## Configuration
+### Configuration
 
 | Flag | Environment variable | Default | Meaning |
 |---|---|---|---|
@@ -200,17 +264,7 @@ npm wrapper only:
 | `FORGE_MCP_RELEASE_BASE_URL` | Mirror of the GitHub Releases download URL |
 | `FORGE_MCP_RELEASE_TAG` | Release tag to download (default `v<package version>`) |
 
-## Security
-
-- The published v0.1.0 archive predates the bundled SQLite and `url` fixes in [Unreleased](CHANGELOG.md#unreleased).
-- Always pass `--allow-root`. Without it, a client can index any directory the process can read.
-- Set `FORGE_AUTH_TOKEN` before binding HTTP off-loopback. The unreleased build enforces this requirement.
-  Use the `Authorization` header because query parameters can appear in proxy logs.
-- There is no built-in TLS. Put a reverse proxy in front for HTTPS.
-- Over HTTP, every response is also broadcast to all `/sse` subscribers. Do not share one server and token between parties who must not see each other's results.
-- The index database contains your source text. Protect it like the repository.
-
-## Troubleshooting
+### Troubleshooting
 
 - **Download blocked or offline:** use an already verified archive or build from a source checkout and set `FORGE_MCP_BIN` to the resulting binary.
 - **`no prebuilt binary for <platform>`:** build from source with Cargo.
@@ -218,7 +272,7 @@ npm wrapper only:
 - **Behind a proxy (Node 24):** set `NODE_USE_ENV_PROXY=1` together with `HTTPS_PROXY`.
 - **`outside allowed roots`:** the path passed to `workspace_open` is not under any `--allow-root`.
 
-## Development
+### Development
 
 ```bash
 cargo build --release --locked
@@ -228,7 +282,3 @@ cd npm && FORGE_MCP_SKIP_DOWNLOAD=1 npm test
 
 Verification reports for every tool and transport are in [docs/verification](docs/verification/README.md).
 See [CONTRIBUTING.md](CONTRIBUTING.md) for the release process and [CHANGELOG.md](CHANGELOG.md) for history.
-
-## License
-
-MIT. See [LICENSE](LICENSE).
